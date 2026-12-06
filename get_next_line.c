@@ -1,0 +1,90 @@
+#include "get_next_line.h"
+
+int	read_to_remainder(int fd, char **remainder)
+{
+	char	buffer[BUFFER_SIZE + 1];
+	ssize_t		bytes_read;
+
+	while (!*remainder || !ft_strchr(*remainder, '\n'))
+	{
+		bytes_read = read(fd, buffer, BUFFER_SIZE);
+		if (bytes_read == -1)
+			return (-1);
+		if (bytes_read == 0)
+			return (0);
+		buffer[bytes_read] = '\0';
+		if (append(remainder, buffer) == -1)
+			return (-1);
+	}
+	return (1);
+}
+
+int	append(char **remainder, char *buffer)
+{
+	char	*new;
+
+	if (!*remainder)
+		new = ft_strdup(buffer);
+	else
+		new = ft_strjoin(*remainder, buffer);
+	if (!new)
+		return (-1);
+	free(*remainder);
+	*remainder = new;
+	return (0);
+}
+
+char *extract_line(char *remainder)
+{
+	char	*line;
+	char	*newline;
+	size_t		len;
+
+	if (!remainder || !*remainder)
+		return (NULL);
+	newline = ft_strchr(remainder, '\n');
+	if (newline)
+		len = newline - remainder + 1;
+	else
+		len = ft_strlen(remainder);
+	line = ft_substr(remainder, 0, len);
+	return (line);
+}
+
+int	update_remainder(char **remainder)
+{
+	char	*newline;
+	char	*new_remainder;
+
+	newline = ft_strchr(*remainder, '\n');
+	if (!newline)
+		return (free(*remainder), *remainder = NULL, 0);
+	new_remainder = ft_substr(*remainder,
+			newline - *remainder + 1,
+			ft_strlen(newline + 1));
+	if (!new_remainder)
+		return (-1);
+	free(*remainder);
+	*remainder = new_remainder;
+	return (0);
+}
+
+char	*get_next_line(int fd)
+{
+	static char	*remainder;
+	char		*line;
+
+	if (fd < 0 || BUFFER_SIZE <= 0)
+		return (NULL);
+	if (read_to_remainder(fd, &remainder) == -1)
+		return (free(remainder), remainder = NULL, NULL);
+	if (!remainder || !*remainder)
+		return (free(remainder), remainder = NULL, NULL);
+	line = extract_line(remainder);
+	if (!line)
+		return (free(remainder), remainder = NULL, NULL);
+	if (update_remainder(&remainder) == -1)
+		return (free(line), free(remainder), remainder = NULL, NULL);
+	return (line);
+}
+
