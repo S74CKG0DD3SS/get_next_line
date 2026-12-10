@@ -2,19 +2,23 @@
 
 int	read_to_remainder(int fd, char **remainder)
 {
-	char	buffer[BUFFER_SIZE + 1];
+	char		*buffer;
 	ssize_t		bytes_read;
 
 	while (!*remainder || !ft_strchr(*remainder, '\n'))
 	{
+		buffer = malloc(BUFFER_SIZE + 1);
+		if (!buffer)
+			return (-1);
 		bytes_read = read(fd, buffer, BUFFER_SIZE);
 		if (bytes_read == -1)
-			return (-1);
+			return (free(buffer), -1);
 		if (bytes_read == 0)
-			return (0);
+			return (free(buffer), 0);
 		buffer[bytes_read] = '\0';
 		if (append(remainder, buffer) == -1)
-			return (-1);
+			return (free(buffer),-1);
+		free(buffer);
 	}
 	return (1);
 }
@@ -74,7 +78,7 @@ char	*get_next_line(int fd)
 	static char	*remainder;
 	char		*line;
 
-	if (fd < 0 || BUFFER_SIZE <= 0)
+	if (fd < 0 || BUFFER_SIZE <= 0 )
 		return (NULL);
 	if (read_to_remainder(fd, &remainder) == -1)
 		return (free(remainder), remainder = NULL, NULL);
